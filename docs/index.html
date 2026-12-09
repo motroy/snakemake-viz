@@ -79,7 +79,7 @@ header {
 
 /* ── Layout ─────────────────────────────────────────────────────────────── */
 main {
-  max-width: 960px;
+  max-width: 1200px;
   margin: 28px auto;
   padding: 0 20px 60px;
 }
@@ -367,6 +367,69 @@ input:focus {
   text-align: center;
   font-weight: 600;
 }
+/* ── File workspace ─────────────────────────────────────────────────────── */
+.ws { border: 1.5px solid var(--border); border-radius: 8px; margin: 16px 0 18px; overflow: hidden; }
+.ws-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--border);
+}
+.ws-title { font-size: 0.86rem; font-weight: 700; }
+.ws-title .muted { color: var(--muted); font-weight: 500; }
+.ws-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ws-body { display: flex; min-height: 320px; }
+.ws-list {
+  list-style: none; width: 250px; flex: none; border-right: 1px solid var(--border);
+  overflow-y: auto; max-height: 460px; background: #fcfdfe;
+}
+.ws-item {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; cursor: pointer;
+  border-bottom: 1px solid #f1f5f9; font-size: 0.8rem;
+}
+.ws-item:hover { background: #f1f5f9; }
+.ws-item.active { background: #eff6ff; box-shadow: inset 3px 0 0 var(--primary); }
+.ws-item.off .ws-name { color: var(--muted); text-decoration: line-through; }
+.ws-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+           font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76rem; direction: rtl; text-align: left; }
+.ws-meta { color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
+.ws-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex: none; }
+.ws-x {
+  border: none; background: none; color: #94a3b8; cursor: pointer; font-size: 0.9rem;
+  padding: 0 2px; line-height: 1; border-radius: 3px;
+}
+.ws-x:hover { color: var(--error-text); background: var(--error-bg); }
+.ws-editor { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ws-ed-head {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border);
+  font-size: 0.8rem; flex-wrap: wrap;
+}
+.ws-ed-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; font-size: 0.78rem;
+              overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.ws-ed-state { font-size: 0.72rem; color: #b45309; font-weight: 600; }
+.ws-ed-wrap { flex: 1; display: flex; min-height: 0; position: relative; }
+.ws-gutter, .ws-text {
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 18px;
+  padding: 8px 0; margin: 0; border: none;
+}
+.ws-gutter {
+  flex: none; min-width: 42px; text-align: right; padding-right: 8px; padding-left: 6px;
+  color: #94a3b8; background: #f8fafc; border-right: 1px solid var(--border);
+  overflow: hidden; user-select: none; white-space: pre;
+}
+.ws-text {
+  flex: 1; min-width: 0; resize: none; outline: none; padding-left: 10px; padding-right: 10px;
+  color: var(--text); background: #fff; white-space: pre; overflow: auto; tab-size: 4;
+  height: 400px;
+}
+.ws-ed-foot {
+  padding: 5px 10px; border-top: 1px solid var(--border); font-size: 0.72rem; color: var(--muted);
+  background: #f8fafc; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.ws-empty { padding: 30px; color: var(--muted); font-size: 0.85rem; text-align: center; margin: auto; }
+.btn-danger:hover { border-color: var(--error-text) !important; color: var(--error-text) !important; }
+@media (max-width: 700px) {
+  .ws-body { flex-direction: column; }
+  .ws-list { width: auto; max-height: 180px; border-right: none; border-bottom: 1px solid var(--border); }
+}
 </style>
 </head>
 <body>
@@ -407,13 +470,13 @@ input:focus {
              onkeydown="if(event.key==='Enter'||event.key===' ')document.getElementById('file-input').click()">
           <span class="dz-icon" id="dz-icon">📄</span>
           <span class="dz-primary" id="dz-primary">Click to browse or drag &amp; drop</span>
-          <span class="dz-secondary" id="dz-secondary">Snakefile · .smk · .zip · .tar.gz · or drag a folder</span>
+          <span class="dz-secondary" id="dz-secondary">One or more Snakefiles · .smk · .zip · .tar.gz · or drag a folder</span>
           <span style="font-size:0.78rem;color:var(--muted);margin-top:2px">
             or <a href="#" onclick="document.getElementById('dir-input').click();return false"
                style="color:var(--primary);font-weight:600">select a folder</a>
           </span>
         </div>
-        <input type="file" id="file-input"
+        <input type="file" id="file-input" multiple
                accept=".smk,.snakefile,Snakefile,.zip,.tar,.tar.gz,.tgz,.tar.bz2,.tar.xz,*"
                style="display:none">
         <input type="file" id="dir-input" webkitdirectory multiple style="display:none">
@@ -423,13 +486,53 @@ input:focus {
       <div id="panel-url" class="tab-panel">
         <div class="field" style="margin-bottom:0">
           <label for="url-input">Snakefile URL</label>
-          <input type="url" id="url-input"
-                 placeholder="https://raw.githubusercontent.com/user/repo/main/Snakefile"
-                 oninput="previewRawUrl(this.value)">
+          <div style="display:flex;gap:8px">
+            <input type="url" id="url-input"
+                   placeholder="https://raw.githubusercontent.com/user/repo/main/Snakefile"
+                   oninput="previewRawUrl(this.value)"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();fetchUrlToWorkspace();}">
+            <button class="btn btn-sm" id="fetch-btn" onclick="fetchUrlToWorkspace()" style="white-space:nowrap">⤓ Fetch files</button>
+          </div>
           <p class="hint">Paste any GitHub file URL — regular <code>github.com/…/blob/…</code> links are auto-converted to raw. Or paste a raw URL directly.</p>
           <p id="url-preview" style="font-size:0.78rem;color:var(--success-text);margin-top:4px;display:none"></p>
         </div>
       </div>
+
+      <!-- File workspace: view / add / remove / edit loaded files -->
+      <div class="ws hidden" id="ws">
+        <div class="ws-head">
+          <span class="ws-title">📂 Files <span class="muted" id="ws-count"></span></span>
+          <div class="ws-actions">
+            <button class="btn btn-sm" onclick="document.getElementById('add-input').click()" title="Add more files (appended to this list)">＋ Add files</button>
+            <button class="btn btn-sm" onclick="wsNewFile()" title="Create an empty file">＋ New file</button>
+            <button class="btn btn-sm" onclick="wsDownloadAll()" title="Download all files (with your edits) as a zip">↓ All (.zip)</button>
+            <button class="btn btn-sm btn-danger" onclick="wsClear()">Clear all</button>
+          </div>
+        </div>
+        <div class="ws-body">
+          <ul class="ws-list" id="ws-list"></ul>
+          <div class="ws-editor" id="ws-editor">
+            <div class="ws-ed-head">
+              <span class="ws-ed-name" id="ws-ed-name"></span>
+              <span class="ws-ed-state" id="ws-ed-state"></span>
+              <button class="btn btn-sm" onclick="wsRename()">✎ Rename</button>
+              <button class="btn btn-sm" id="ws-revert" onclick="wsRevert()" title="Discard edits to this file">↺ Revert</button>
+              <button class="btn btn-sm" onclick="wsDownloadOne()" title="Download this file">↓</button>
+              <button class="btn btn-sm btn-danger" onclick="wsRemove(wsActive)">✕ Remove</button>
+            </div>
+            <div class="ws-ed-wrap">
+              <pre class="ws-gutter" id="ws-gutter" aria-hidden="true"></pre>
+              <textarea class="ws-text" id="ws-text" wrap="off" spellcheck="false"
+                        autocomplete="off" autocapitalize="off" aria-label="File contents"></textarea>
+            </div>
+            <div class="ws-ed-foot">
+              <span id="ws-ed-stats"></span>
+              <span>Untick a file to leave it out of the diagram · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to visualize</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="add-input" multiple style="display:none">
 
       <!-- Layout direction -->
       <div class="field" style="margin-bottom:14px">
@@ -451,8 +554,12 @@ input:focus {
         <label>Visualization style</label>
         <div class="radio-group">
           <label>
-            <input type="radio" name="vizstyle" value="svg" checked>
-            Default SVG
+            <input type="radio" name="vizstyle" value="editor" checked>
+            Interactive editor <span style="font-size:0.78rem;color:var(--muted)">(drag &amp; edit)</span>
+          </label>
+          <label>
+            <input type="radio" name="vizstyle" value="svg">
+            Static SVG
           </label>
           <label>
             <input type="radio" name="vizstyle" value="mermaid">
@@ -509,7 +616,7 @@ let lastHtml      = null;
 let activeTab     = 'upload';
 let blobUrl       = null;
 let vizZoom       = 1;
-let uploadedFiles = null;   // File[] from dir-input or directory drag-drop
+let pyReady       = null;   // Promise resolved once Pyodide + module are loaded
 
 // ── Pyodide bootstrap ──────────────────────────────────────────────────────
 async function init() {
@@ -562,24 +669,31 @@ function resolveRelativeUrl(base, rel) {
   } catch { return null; }
 }
 
-async function fetchSnakefile(url, seen) {
-  if (seen.has(url)) return '';
-  seen.add(url);
+// Fetch a Snakefile and, recursively, everything it include:s / module:s.
+// Each file is pushed to `out` as {name, content}; names are relative to the
+// root file's directory so the workspace mirrors the repository layout.
+async function fetchSnakefileTree(url, seen, out, baseDir, isRoot) {
   const raw = toRawUrl(url);
+  if (seen.has(raw)) return;
+  seen.add(raw);
   let resp;
-  try { resp = await fetch(raw); } catch { return ''; }
-  if (!resp.ok) return '';
+  try { resp = await fetch(raw); }
+  catch (e) { if (isRoot) throw e; return; }
+  if (!resp.ok) {
+    if (isRoot) throw new Error(`HTTP ${resp.status}`);
+    return;
+  }
   const text = await resp.text();
+  const name = raw.startsWith(baseDir) ? raw.slice(baseDir.length) : raw.split('/').pop();
+  out.push({ name: decodeURIComponent(name) || 'Snakefile', content: text });
   const deps = [
     ...[...text.matchAll(_INCLUDE_RE)].map(m => m[1]),
     ...[...text.matchAll(_MODULE_SF_RE)].map(m => m[1]),
   ];
-  const parts = [text];
   for (const dep of deps) {
     const sub = resolveRelativeUrl(raw, dep);
-    if (sub) parts.push(await fetchSnakefile(sub, seen));
+    if (sub) await fetchSnakefileTree(sub, seen, out, baseDir, false);
   }
-  return parts.filter(Boolean).join('\n\n');
 }
 
 // ── Directory traversal helpers ───────────────────────────────────────────
@@ -595,7 +709,8 @@ function isArchiveName(name) {
 
 async function _collectFromEntry(entry, out) {
   if (entry.isFile) {
-    out.push(await new Promise((res, rej) => entry.file(res, rej)));
+    const file = await new Promise((res, rej) => entry.file(res, rej));
+    out.push({ file, path: (entry.fullPath || file.name).replace(/^\/+/, '') });
   } else if (entry.isDirectory) {
     const reader = entry.createReader();
     let batch;
@@ -606,79 +721,343 @@ async function _collectFromEntry(entry, out) {
   }
 }
 
-async function collectFilesFromEntry(entry) {
+// ═══ File workspace ═════════════════════════════════════════════════════════
+// Every loaded file (upload, folder, archive, URL fetch) lives here and can be
+// viewed, edited, renamed, excluded or removed before visualizing.
+let workspace = [];   // [{id, name, content, original, enabled}]
+let wsActive  = null; // id of the file shown in the editor
+let wsSource  = null; // 'url:<raw url>' when the workspace came from a URL fetch
+let wsSeq     = 1;
+
+const RULE_COUNT_RE = /^\s*rule\s+(?!all\s*:)\w+\s*:/gm;   // `rule all` is not drawn
+const countRules = t => (t.match(RULE_COUNT_RE) || []).length;
+const wsFile = id => workspace.find(f => f.id === id);
+const escHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+function wsUniqueName(name, exceptId) {
+  const taken = new Set(workspace.filter(f => f.id !== exceptId).map(f => f.name));
+  if (!taken.has(name)) return name;
+  const m = name.match(/^(.*?)(\.[^./]*)?$/);
+  let i = 2, n;
+  do { n = `${m[1]} (${i++})${m[2] || ''}`; } while (taken.has(n));
+  return n;
+}
+function wsAdd(name, content) {
+  const f = { id: wsSeq++, name: wsUniqueName(name || 'Snakefile'), content,
+              original: content, enabled: true };
+  workspace.push(f);
+  return f;
+}
+// Prefer the top-most file called Snakefile as the one opened first.
+function wsMainFile(files) {
+  const sf = files.filter(f => /(^|\/)snakefile$/i.test(f.name))
+                  .sort((a, b) => a.name.split('/').length - b.name.split('/').length);
+  return sf[0] || files[0];
+}
+
+async function ensurePy() {
+  if (!pyodide) await pyReady;
+  if (!pyodide) throw new Error('Python runtime failed to load.');
+}
+
+// items: [{file: File, path?: string}] → [{name, content}]
+async function itemsToEntries(items) {
   const out = [];
-  await _collectFromEntry(entry, out);
+  for (const { file, path } of items) {
+    if (isArchiveName(file.name)) {
+      await ensurePy();
+      pyodide.globals.set('_archive_data', new Uint8Array(await file.arrayBuffer()));
+      pyodide.globals.set('_archive_name', file.name);
+      out.push(...JSON.parse(await pyodide.runPythonAsync(
+        'extract_snakefiles_list(_archive_data, _archive_name)')));
+    } else {
+      out.push({ name: path || file.name, content: await file.text() });
+    }
+  }
   return out;
 }
 
-function setDropzoneReady(label, sub) {
+async function loadIntoWorkspace(items, { append = false, label = '' } = {}) {
+  try {
+    const entries = await itemsToEntries(items);
+    if (!entries.length) throw new Error('No files to load.');
+    if (!append) { workspace = []; wsActive = null; }
+    wsSource = null;
+    const added = entries.map(e => wsAdd(e.name, e.content));
+    wsActive = (append ? added[0] : wsMainFile(workspace)).id;
+    renderWorkspace();
+    updateDropzone(label);
+    if (pyodide) setStatus('success', false,
+      `${append ? 'Added' : 'Loaded'} ${added.length} file${added.length !== 1 ? 's' : ''} — ` +
+      'review or edit them below, then click Visualize.');
+  } catch (err) {
+    setStatus('error', false, `Could not load files: ${err.message}`);
+  }
+}
+
+function updateDropzone(label) {
+  const n = workspace.length;
+  if (!n) {
+    dropzone.classList.remove('has-file');
+    document.getElementById('dz-icon').textContent    = '📄';
+    document.getElementById('dz-primary').textContent = 'Click to browse or drag & drop';
+    document.getElementById('dz-secondary').textContent =
+      'One or more Snakefiles · .smk · .zip · .tar.gz · or drag a folder';
+    return;
+  }
   dropzone.classList.add('has-file');
   document.getElementById('dz-icon').textContent    = '✅';
-  document.getElementById('dz-primary').textContent = label;
-  document.getElementById('dz-secondary').textContent = sub;
+  document.getElementById('dz-primary').textContent =
+    label || (n === 1 ? workspace[0].name : `${n} files loaded`);
+  document.getElementById('dz-secondary').textContent = 'click or drop to replace · use “＋ Add files” below to add more';
+}
+
+function renderWorkspace() {
+  const ws = document.getElementById('ws');
+  ws.classList.toggle('hidden', workspace.length === 0);
+  if (!workspace.length) return;
+  if (!wsFile(wsActive)) wsActive = workspace[0].id;
+  const on = workspace.filter(f => f.enabled).length;
+  const rules = workspace.filter(f => f.enabled).reduce((s, f) => s + countRules(f.content), 0);
+  document.getElementById('ws-count').textContent =
+    `(${workspace.length}${on !== workspace.length ? `, ${on} included` : ''} · ${rules} rule${rules !== 1 ? 's' : ''})`;
+  document.getElementById('ws-list').innerHTML = workspace.map(f => {
+    const r = countRules(f.content), mod = f.content !== f.original;
+    return `<li class="ws-item${f.id === wsActive ? ' active' : ''}${f.enabled ? '' : ' off'}" data-id="${f.id}" title="${escHtml(f.name)}">
+      <input type="checkbox" data-toggle="${f.id}" ${f.enabled ? 'checked' : ''} title="Include in diagram">
+      <span class="ws-name"><bdi>${escHtml(f.name)}</bdi></span>
+      ${mod ? '<span class="ws-dot" title="Edited"></span>' : ''}
+      <span class="ws-meta">${r} rule${r !== 1 ? 's' : ''}</span>
+      <button class="ws-x" data-remove="${f.id}" title="Remove file">✕</button>
+    </li>`;
+  }).join('');
+  renderEditor();
+}
+
+function renderEditor(keepText) {
+  const f = wsFile(wsActive);
+  if (!f) return;
+  const ta = document.getElementById('ws-text');
+  if (!keepText && ta.value !== f.content) { ta.value = f.content; ta.scrollTop = 0; ta.scrollLeft = 0; }
+  const mod = f.content !== f.original;
+  document.getElementById('ws-ed-name').textContent  = f.name;
+  document.getElementById('ws-ed-name').title        = f.name;
+  document.getElementById('ws-ed-state').textContent = mod ? '● edited' : '';
+  document.getElementById('ws-revert').disabled       = !mod;
+  const lines = f.content.split('\n').length;
+  document.getElementById('ws-gutter').textContent =
+    Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+  document.getElementById('ws-gutter').scrollTop = ta.scrollTop;
+  const r = countRules(f.content);
+  document.getElementById('ws-ed-stats').textContent =
+    `${lines} line${lines !== 1 ? 's' : ''} · ${r} rule${r !== 1 ? 's' : ''}` +
+    (f.enabled ? '' : ' · excluded from diagram');
+}
+
+// List interactions (event delegation)
+document.getElementById('ws-list').addEventListener('click', e => {
+  const rm = e.target.closest('[data-remove]');
+  if (rm) { e.stopPropagation(); wsRemove(+rm.dataset.remove); return; }
+  const tg = e.target.closest('[data-toggle]');
+  if (tg) {
+    const f = wsFile(+tg.dataset.toggle);
+    if (f) { f.enabled = tg.checked; renderWorkspace(); }
+    return;
+  }
+  const li = e.target.closest('[data-id]');
+  if (li) { wsActive = +li.dataset.id; renderWorkspace(); }
+});
+
+// Editor interactions
+const wsText = document.getElementById('ws-text');
+wsText.addEventListener('input', () => {
+  const f = wsFile(wsActive);
+  if (!f) return;
+  const wasMod = f.content !== f.original, oldRules = countRules(f.content);
+  f.content = wsText.value;
+  // Re-render the list only when its badges change; keep typing smooth.
+  if (wasMod !== (f.content !== f.original) || oldRules !== countRules(f.content)) renderWorkspace();
+  else renderEditor(true);
+});
+wsText.addEventListener('scroll', () => {
+  document.getElementById('ws-gutter').scrollTop = wsText.scrollTop;
+});
+wsText.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    const { selectionStart: a, selectionEnd: b, value: v } = wsText;
+    if (e.shiftKey) {   // outdent current line
+      const ls = v.lastIndexOf('\n', a - 1) + 1, m = v.slice(ls).match(/^ {1,4}/);
+      if (m) { wsText.setRangeText('', ls, ls + m[0].length, 'preserve'); }
+    } else {
+      wsText.setRangeText('    ', a, b, 'end');
+    }
+    wsText.dispatchEvent(new Event('input'));
+  }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    if (!document.getElementById('visualize-btn').disabled) visualize();
+  }
+});
+
+function wsRemove(id) {
+  const f = wsFile(id);
+  if (!f) return;
+  if (f.content !== f.original && !confirm(`“${f.name}” has unsaved edits. Remove it anyway?`)) return;
+  const i = workspace.indexOf(f);
+  workspace.splice(i, 1);
+  if (wsActive === id) wsActive = (workspace[i] || workspace[i - 1] || {}).id ?? null;
+  renderWorkspace();
+  updateDropzone();
+}
+function wsClear() {
+  if (!workspace.length) return;
+  const edited = workspace.some(f => f.content !== f.original);
+  if (!confirm(`Remove all ${workspace.length} file(s)${edited ? ' (including your edits)' : ''}?`)) return;
+  workspace = []; wsActive = null; wsSource = null;
+  fileInput.value = ''; dirInput.value = '';
+  renderWorkspace(); updateDropzone();
+}
+function wsNewFile() {
+  const name = prompt('New file name:', workspace.length ? 'rules/new.smk' : 'Snakefile');
+  if (!name || !name.trim()) return;
+  const f = wsAdd(name.trim(), '');
+  f.original = '';
+  wsActive = f.id;
+  renderWorkspace(); updateDropzone();
+  wsText.focus();
+}
+function wsRename() {
+  const f = wsFile(wsActive);
+  if (!f) return;
+  const name = prompt('Rename file:', f.name);
+  if (!name || !name.trim() || name.trim() === f.name) return;
+  f.name = wsUniqueName(name.trim(), f.id);
+  renderWorkspace();
+}
+function wsRevert() {
+  const f = wsFile(wsActive);
+  if (!f || f.content === f.original) return;
+  if (!confirm(`Discard your edits to “${f.name}”?`)) return;
+  f.content = f.original;
+  renderWorkspace();
+}
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function wsDownloadOne() {
+  const f = wsFile(wsActive);
+  if (f) saveBlob(new Blob([f.content], { type: 'application/octet-stream' }), f.name.split('/').pop());
+}
+async function wsDownloadAll() {
+  if (!workspace.length) return;
+  try {
+    await ensurePy();
+    pyodide.globals.set('_ws_json',
+      JSON.stringify(workspace.map(f => ({ name: f.name, content: f.content }))));
+    const res = await pyodide.runPythonAsync('make_zip_from_json(_ws_json)');
+    const bytes = res.toJs();
+    res.destroy();
+    saveBlob(new Blob([bytes], { type: 'application/zip' }), 'snakefiles.zip');
+  } catch (err) {
+    setStatus('error', false, `Could not build zip: ${err.message}`);
+  }
+}
+
+async function fetchUrlToWorkspace() {
+  const rawUrl = toRawUrl(document.getElementById('url-input').value.trim());
+  if (!rawUrl) { setStatus('error', false, 'Please enter a URL.'); return false; }
+  const btn = document.getElementById('fetch-btn');
+  btn.disabled = true;
+  setStatus('info', true, 'Fetching Snakefile and included dependencies…');
+  try {
+    const out = [];
+    await fetchSnakefileTree(rawUrl, new Set(), out,
+                             rawUrl.substring(0, rawUrl.lastIndexOf('/') + 1), true);
+    workspace = []; wsActive = null;
+    out.forEach(e => wsAdd(e.name, e.content));
+    wsSource = 'url:' + rawUrl;
+    wsActive = workspace[0].id;
+    renderWorkspace(); updateDropzone();
+    setStatus('success', false,
+      `Fetched ${out.length} file${out.length !== 1 ? 's' : ''} — review or edit them below, then click Visualize.`);
+    return true;
+  } catch (err) {
+    setStatus('error', false,
+      'Could not fetch the URL. If using a GitHub link, make sure it points to a file (not a repo homepage). CORS must be allowed by the server.');
+    return false;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ── File input / drag-and-drop ─────────────────────────────────────────────
 const fileInput = document.getElementById('file-input');
 const dirInput  = document.getElementById('dir-input');
+const addInput  = document.getElementById('add-input');
 const dropzone  = document.getElementById('dropzone');
 
 fileInput.addEventListener('change', () => {
-  const f = fileInput.files[0];
-  if (!f) return;
-  uploadedFiles = null;
-  setDropzoneReady(f.name,
-    isArchiveName(f.name)
-      ? `Archive — ${(f.size / 1024).toFixed(1)} KB`
-      : `${(f.size / 1024).toFixed(1)} KB — click to change`);
+  const files = [...fileInput.files];
+  if (files.length) loadIntoWorkspace(files.map(file => ({ file })));
 });
 
 dirInput.addEventListener('change', () => {
-  const files = [...dirInput.files].filter(f => isSnakefileName(f.name));
-  if (!files.length) {
+  const items = [...dirInput.files]
+    .filter(f => isSnakefileName(f.name))
+    .map(file => ({ file, path: file.webkitRelativePath || file.name }));
+  if (!items.length) {
     alert('No Snakefile or .smk files found in the selected folder.');
     return;
   }
-  uploadedFiles = files;
-  setDropzoneReady(
-    `${files.length} Snakefile${files.length !== 1 ? 's' : ''} from folder`,
-    'click to change');
+  loadIntoWorkspace(items);
 });
 
-['dragover', 'dragleave', 'drop'].forEach(evt =>
-  dropzone.addEventListener(evt, async e => {
-    e.preventDefault();
-    if (evt === 'dragover')  dropzone.classList.add('over');
-    if (evt === 'dragleave') dropzone.classList.remove('over');
-    if (evt === 'drop') {
-      dropzone.classList.remove('over');
-      const item  = e.dataTransfer.items && e.dataTransfer.items[0];
-      const entry = item && item.webkitGetAsEntry && item.webkitGetAsEntry();
-      if (entry && entry.isDirectory) {
-        const all = await collectFilesFromEntry(entry);
-        const sfs = all.filter(f => isSnakefileName(f.name));
-        if (!sfs.length) {
-          alert('No Snakefile or .smk files found in the dropped folder.');
-          return;
-        }
-        uploadedFiles = sfs;
-        setDropzoneReady(
-          `${sfs.length} Snakefile${sfs.length !== 1 ? 's' : ''} from folder`,
-          entry.name + ' — drag again to change');
-      } else {
-        uploadedFiles = null;
-        const f = e.dataTransfer.files[0];
-        if (f) {
-          const dt = new DataTransfer();
-          dt.items.add(f);
-          fileInput.files = dt.files;
-          fileInput.dispatchEvent(new Event('change'));
-        }
-      }
+addInput.addEventListener('change', () => {
+  const files = [...addInput.files];
+  if (files.length) loadIntoWorkspace(files.map(file => ({ file })), { append: true });
+  addInput.value = '';
+});
+
+// Dropping onto the dropzone replaces the workspace; dropping onto the file
+// list adds to it.  Folders, archives and multiple files are all accepted.
+async function itemsFromDrop(dt) {
+  // Grab entries synchronously: DataTransfer items are invalid after an await.
+  const entries = [...(dt.items || [])]
+    .map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  if (!entries.length) return [...dt.files].map(file => ({ file }));
+  const out = [];
+  for (const entry of entries) {
+    if (entry.isDirectory) {
+      const all = [];
+      await _collectFromEntry(entry, all);
+      out.push(...all.filter(x => isSnakefileName(x.file.name)));
+    } else {
+      await _collectFromEntry(entry, out);
     }
-  })
-);
+  }
+  return out;
+}
+function bindDrop(el, append) {
+  ['dragover', 'dragleave', 'drop'].forEach(evt =>
+    el.addEventListener(evt, async e => {
+      e.preventDefault();
+      if (evt === 'dragover')  el.classList.add('over');
+      if (evt === 'dragleave') el.classList.remove('over');
+      if (evt === 'drop') {
+        el.classList.remove('over');
+        const items = await itemsFromDrop(e.dataTransfer);
+        if (!items.length) { alert('No Snakefile or .smk files found in what was dropped.'); return; }
+        loadIntoWorkspace(items, { append });
+      }
+    }));
+}
+bindDrop(dropzone, false);
+bindDrop(document.getElementById('ws-list'), true);
 
 // Listen for Mermaid iframe ready message (resize iframe)
 window.addEventListener('message', e => {
@@ -720,10 +1099,12 @@ async function visualize() {
     pyodide.globals.set('_diagram_title',     title);
     pyodide.globals.set('_direction',         direction);
 
-    const pyFn = vizStyle === 'mermaid'
-      ? 'visualize_mermaid_string(_snakefile_content, _diagram_title, _direction)'
-      : 'visualize_string(_snakefile_content, _diagram_title, _direction)';
-    const html = await pyodide.runPythonAsync(pyFn);
+    const pyFn = {
+      mermaid: 'visualize_mermaid_string',
+      editor:  'visualize_editor_string',
+    }[vizStyle] || 'visualize_string';
+    const html = await pyodide.runPythonAsync(
+      `${pyFn}(_snakefile_content, _diagram_title, _direction)`);
 
     const nodeCount = pyodide.globals.get('_last_node_count');
     const edgeCount = pyodide.globals.get('_last_edge_count');
@@ -767,51 +1148,38 @@ function previewRawUrl(val) {
 }
 
 async function getContent() {
-  if (activeTab === 'upload') {
-    // ── directory files collected via dir-input or drag ──────────────────
-    if (uploadedFiles && uploadedFiles.length > 0) {
-      const texts = await Promise.all(uploadedFiles.map(f => f.text()));
-      return texts.join('\n\n');
+  // URL tab: fetch into the workspace unless it already holds that URL's files
+  // (so edits made after fetching are kept).
+  if (activeTab === 'url') {
+    const rawUrl = toRawUrl(document.getElementById('url-input').value.trim());
+    if (rawUrl && wsSource !== 'url:' + rawUrl) {
+      if (!(await fetchUrlToWorkspace())) throw new Error('Could not fetch the URL.');
+    } else if (!rawUrl && !workspace.length) {
+      throw new Error('Please enter a URL.');
     }
-
-    const f = document.getElementById('file-input').files[0];
-    if (!f) throw new Error('Please select a Snakefile, archive, or folder first.');
-
-    // ── zip / tar archive → extract in Pyodide ───────────────────────────
-    if (isArchiveName(f.name)) {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      pyodide.globals.set('_archive_data', bytes);
-      pyodide.globals.set('_archive_name', f.name);
-      return await pyodide.runPythonAsync(
-        'extract_snakefiles_from_archive(_archive_data, _archive_name)'
-      );
-    }
-
-    // ── single Snakefile ─────────────────────────────────────────────────
-    return f.text();
   }
-
-  // ── URL mode: fetch recursively following include: / module: ──────────
-  const rawUrl = toRawUrl(document.getElementById('url-input').value.trim());
-  if (!rawUrl) throw new Error('Please enter a URL.');
-  try {
-    return await fetchSnakefile(rawUrl, new Set());
-  } catch (err) {
-    throw new Error(
-      'Could not fetch the URL. If using a GitHub link, make sure it points to a file (not a repo homepage). CORS must be allowed by the server.'
-    );
-  }
+  if (!workspace.length) throw new Error('Please select a Snakefile, archive, or folder first.');
+  const files = workspace.filter(f => f.enabled);
+  if (!files.length) throw new Error('All files are excluded — tick at least one file in the list.');
+  return files.map(f => f.content).join('\n\n');
 }
 
 // ── Display result ─────────────────────────────────────────────────────────
 let isMermaidMode = false;
+let isEditorMode  = false;
 
 function displayResult(html, title, nodeCount, edgeCount) {
   lastHtml = html;
   vizZoom  = 1;
-  isMermaidMode = document.querySelector('input[name="vizstyle"]:checked').value === 'mermaid';
+  const style   = document.querySelector('input[name="vizstyle"]:checked').value;
+  isMermaidMode = style === 'mermaid';
+  isEditorMode  = style === 'editor';
   document.getElementById('zoom-display').textContent = '100%';
-  document.getElementById('btn-dl-code').style.display = isMermaidMode ? '' : 'none';
+  const codeBtn = document.getElementById('btn-dl-code');
+  codeBtn.style.display = (isMermaidMode || isEditorMode) ? '' : 'none';
+  codeBtn.textContent   = isEditorMode ? '↓ Snakefile' : '↓ Code';
+  // The editor has its own zoom; hide the outer zoom readout to avoid confusion.
+  document.getElementById('zoom-display').style.display = isEditorMode ? 'none' : '';
 
   // Revoke previous blob to free memory
   if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -824,6 +1192,7 @@ function displayResult(html, title, nodeCount, edgeCount) {
   const frame = document.getElementById('diagram-frame');
   frame.src = blobUrl;
   frame.onload = () => {
+    if (isEditorMode) return;   // editor sizes itself via postMessage
     try {
       const h = frame.contentDocument.documentElement.scrollHeight;
       frame.style.height = Math.max(h + 4, 420) + 'px';
@@ -837,6 +1206,7 @@ function displayResult(html, title, nodeCount, edgeCount) {
 
 // ── Zoom (operates on the iframe's SVG directly) ──────────────────────────
 function zoomViz(d) {
+  if (isEditorMode) { _iframeFn('zBy', d); return; }
   const frame = document.getElementById('diagram-frame');
   try {
     const svg = frame.contentDocument.getElementById('diagram');
@@ -856,19 +1226,27 @@ function zoomViz(d) {
 
 // ── Downloads / fullscreen ─────────────────────────────────────────────────
 
-function _iframeFn(name) {
-  // Delegate a named function call into the diagram iframe (for mermaid mode).
+function _iframeFn(name, ...args) {
+  // Delegate a named function call into the diagram iframe (mermaid / editor).
   try {
     const frame = document.getElementById('diagram-frame');
     const fn = frame.contentWindow && frame.contentWindow[name];
-    if (typeof fn === 'function') { fn(); return true; }
+    if (typeof fn === 'function') { fn(...args); return true; }
   } catch (_) {}
   return false;
+}
+function _iframeCall(name) {
+  try {
+    const frame = document.getElementById('diagram-frame');
+    const fn = frame.contentWindow && frame.contentWindow[name];
+    if (typeof fn === 'function') return fn();
+  } catch (_) {}
+  return null;
 }
 
 function downloadSvg() {
   if (!lastHtml) return;
-  if (isMermaidMode && _iframeFn('dlSvg')) return;
+  if ((isMermaidMode || isEditorMode) && _iframeFn('dlSvg')) return;
   const doc = new DOMParser().parseFromString(lastHtml, 'text/html');
   const svg = doc.getElementById('diagram');
   if (!svg) return;
@@ -914,20 +1292,27 @@ function downloadPng() {
 }
 
 function downloadCode() {
-  if (!lastHtml || !isMermaidMode) return;
+  if (!lastHtml || !(isMermaidMode || isEditorMode)) return;
   _iframeFn('dlCode');
 }
 
 function downloadHtml() {
   if (!lastHtml) return;
+  // In editor mode, save the current edited state (positions, renames, edges…).
+  const html = (isEditorMode && _iframeCall('getHtml')) || lastHtml;
   const a   = document.createElement('a');
-  a.href    = URL.createObjectURL(new Blob([lastHtml], { type: 'text/html' }));
+  a.href    = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
   a.download = 'workflow_diagram.html';
   a.click();
 }
 
 function openFullscreen() {
   if (!blobUrl) return;
+  if (isEditorMode) {
+    // Open the edited state, not the originally generated one.
+    const html = _iframeCall('getHtml');
+    if (html) { window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank'); return; }
+  }
   window.open(blobUrl, '_blank');
 }
 
@@ -953,7 +1338,7 @@ function hideProgress() {
 }
 
 // ── Start ──────────────────────────────────────────────────────────────────
-init();
+pyReady = init();
 </script>
 </body>
 </html>
