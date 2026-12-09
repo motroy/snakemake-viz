@@ -79,7 +79,7 @@ header {
 
 /* ── Layout ─────────────────────────────────────────────────────────────── */
 main {
-  max-width: 960px;
+  max-width: 1200px;
   margin: 28px auto;
   padding: 0 20px 60px;
 }
@@ -451,8 +451,12 @@ input:focus {
         <label>Visualization style</label>
         <div class="radio-group">
           <label>
-            <input type="radio" name="vizstyle" value="svg" checked>
-            Default SVG
+            <input type="radio" name="vizstyle" value="editor" checked>
+            Interactive editor <span style="font-size:0.78rem;color:var(--muted)">(drag &amp; edit)</span>
+          </label>
+          <label>
+            <input type="radio" name="vizstyle" value="svg">
+            Static SVG
           </label>
           <label>
             <input type="radio" name="vizstyle" value="mermaid">
@@ -720,10 +724,12 @@ async function visualize() {
     pyodide.globals.set('_diagram_title',     title);
     pyodide.globals.set('_direction',         direction);
 
-    const pyFn = vizStyle === 'mermaid'
-      ? 'visualize_mermaid_string(_snakefile_content, _diagram_title, _direction)'
-      : 'visualize_string(_snakefile_content, _diagram_title, _direction)';
-    const html = await pyodide.runPythonAsync(pyFn);
+    const pyFn = {
+      mermaid: 'visualize_mermaid_string',
+      editor:  'visualize_editor_string',
+    }[vizStyle] || 'visualize_string';
+    const html = await pyodide.runPythonAsync(
+      `${pyFn}(_snakefile_content, _diagram_title, _direction)`);
 
     const nodeCount = pyodide.globals.get('_last_node_count');
     const edgeCount = pyodide.globals.get('_last_edge_count');
@@ -805,13 +811,20 @@ async function getContent() {
 
 // ── Display result ─────────────────────────────────────────────────────────
 let isMermaidMode = false;
+let isEditorMode  = false;
 
 function displayResult(html, title, nodeCount, edgeCount) {
   lastHtml = html;
   vizZoom  = 1;
-  isMermaidMode = document.querySelector('input[name="vizstyle"]:checked').value === 'mermaid';
+  const style   = document.querySelector('input[name="vizstyle"]:checked').value;
+  isMermaidMode = style === 'mermaid';
+  isEditorMode  = style === 'editor';
   document.getElementById('zoom-display').textContent = '100%';
-  document.getElementById('btn-dl-code').style.display = isMermaidMode ? '' : 'none';
+  const codeBtn = document.getElementById('btn-dl-code');
+  codeBtn.style.display = (isMermaidMode || isEditorMode) ? '' : 'none';
+  codeBtn.textContent   = isEditorMode ? '↓ Snakefile' : '↓ Code';
+  // The editor has its own zoom; hide the outer zoom readout to avoid confusion.
+  document.getElementById('zoom-display').style.display = isEditorMode ? 'none' : '';
 
   // Revoke previous blob to free memory
   if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -824,6 +837,7 @@ function displayResult(html, title, nodeCount, edgeCount) {
   const frame = document.getElementById('diagram-frame');
   frame.src = blobUrl;
   frame.onload = () => {
+    if (isEditorMode) return;   // editor sizes itself via postMessage
     try {
       const h = frame.contentDocument.documentElement.scrollHeight;
       frame.style.height = Math.max(h + 4, 420) + 'px';
@@ -837,6 +851,7 @@ function displayResult(html, title, nodeCount, edgeCount) {
 
 // ── Zoom (operates on the iframe's SVG directly) ──────────────────────────
 function zoomViz(d) {
+  if (isEditorMode) { _iframeFn('zBy', d); return; }
   const frame = document.getElementById('diagram-frame');
   try {
     const svg = frame.contentDocument.getElementById('diagram');
@@ -856,19 +871,27 @@ function zoomViz(d) {
 
 // ── Downloads / fullscreen ─────────────────────────────────────────────────
 
-function _iframeFn(name) {
-  // Delegate a named function call into the diagram iframe (for mermaid mode).
+function _iframeFn(name, ...args) {
+  // Delegate a named function call into the diagram iframe (mermaid / editor).
   try {
     const frame = document.getElementById('diagram-frame');
     const fn = frame.contentWindow && frame.contentWindow[name];
-    if (typeof fn === 'function') { fn(); return true; }
+    if (typeof fn === 'function') { fn(...args); return true; }
   } catch (_) {}
   return false;
+}
+function _iframeCall(name) {
+  try {
+    const frame = document.getElementById('diagram-frame');
+    const fn = frame.contentWindow && frame.contentWindow[name];
+    if (typeof fn === 'function') return fn();
+  } catch (_) {}
+  return null;
 }
 
 function downloadSvg() {
   if (!lastHtml) return;
-  if (isMermaidMode && _iframeFn('dlSvg')) return;
+  if ((isMermaidMode || isEditorMode) && _iframeFn('dlSvg')) return;
   const doc = new DOMParser().parseFromString(lastHtml, 'text/html');
   const svg = doc.getElementById('diagram');
   if (!svg) return;
@@ -914,20 +937,27 @@ function downloadPng() {
 }
 
 function downloadCode() {
-  if (!lastHtml || !isMermaidMode) return;
+  if (!lastHtml || !(isMermaidMode || isEditorMode)) return;
   _iframeFn('dlCode');
 }
 
 function downloadHtml() {
   if (!lastHtml) return;
+  // In editor mode, save the current edited state (positions, renames, edges…).
+  const html = (isEditorMode && _iframeCall('getHtml')) || lastHtml;
   const a   = document.createElement('a');
-  a.href    = URL.createObjectURL(new Blob([lastHtml], { type: 'text/html' }));
+  a.href    = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
   a.download = 'workflow_diagram.html';
   a.click();
 }
 
 function openFullscreen() {
   if (!blobUrl) return;
+  if (isEditorMode) {
+    // Open the edited state, not the originally generated one.
+    const html = _iframeCall('getHtml');
+    if (html) { window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank'); return; }
+  }
   window.open(blobUrl, '_blank');
 }
 
