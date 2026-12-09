@@ -19,14 +19,15 @@ def _is_snakefile_path(name: str) -> bool:
             base.endswith('.smk') or base.endswith('.snakefile'))
 
 
-def extract_snakefiles_from_archive(data, filename: str) -> str:
+def extract_snakefiles_list(data, filename: str) -> str:
     """
-    Extract and concatenate all Snakefile/.smk content from a zip or tar archive.
+    Extract every Snakefile/.smk from a zip or tar archive.
     `data` is a bytes-like object (Uint8Array from JS).
+    Returns a JSON list of {"name": <path in archive>, "content": <text>}.
     """
-    import io
+    import io, json
     buf   = io.BytesIO(bytes(data))
-    parts = []
+    files = []
     fname = filename.lower()
 
     if fname.endswith('.zip'):
@@ -36,7 +37,8 @@ def extract_snakefiles_from_archive(data, filename: str) -> str:
                 for name in sorted(zf.namelist()):
                     if not name.endswith('/') and _is_snakefile_path(name):
                         try:
-                            parts.append(zf.read(name).decode('utf-8', errors='replace'))
+                            files.append({'name': name, 'content':
+                                          zf.read(name).decode('utf-8', errors='replace')})
                         except Exception:
                             pass
         except zipfile.BadZipFile as exc:
@@ -52,17 +54,37 @@ def extract_snakefiles_from_archive(data, filename: str) -> str:
                         try:
                             fobj = tf.extractfile(member)
                             if fobj:
-                                parts.append(fobj.read().decode('utf-8', errors='replace'))
+                                files.append({'name': member.name, 'content':
+                                              fobj.read().decode('utf-8', errors='replace')})
                         except Exception:
                             pass
         except tarfile.TarError as exc:
             raise ValueError(f'Invalid tar archive: {exc}') from exc
     else:
-        parts.append(bytes(data).decode('utf-8', errors='replace'))
+        files.append({'name': filename,
+                      'content': bytes(data).decode('utf-8', errors='replace')})
 
-    if not parts:
+    if not files:
         raise ValueError('No Snakefile or .smk files found in the archive.')
-    return '\n\n'.join(parts)
+    return json.dumps(files)
+
+
+def extract_snakefiles_from_archive(data, filename: str) -> str:
+    """Extract and concatenate all Snakefile/.smk content from an archive."""
+    import json
+    return '\n\n'.join(f['content']
+                        for f in json.loads(extract_snakefiles_list(data, filename)))
+
+
+def make_zip_from_json(files_json: str) -> bytes:
+    """Build a zip archive from a JSON list of {"name", "content"} (for download)."""
+    import io, json, zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for f in json.loads(files_json):
+            name = str(f.get('name') or 'Snakefile').lstrip('/')
+            zf.writestr(name, f.get('content', ''))
+    return buf.getvalue()
 
 
 # ════════════════════════════════════════════════════════════════════════════
